@@ -2,7 +2,7 @@ import bcrypt from "bcryptjs";
 import jwt from 'jsonwebtoken'
 import userModel from "../models/userModel.js";
 import transporter from "../config/nodeMailer.js";
-
+import {EMAIL_VERIFY_TEMPLATE,PASSWORD_RESET_TEMPLATE} from '../config/emailTemplates.js'
 
 //.......Rigisterion...........
 export const register = async (req, res) => {
@@ -127,39 +127,6 @@ export const logout = async (req, res) => {
 //..............sendverifyOTP.........
 
 
-// export const sendVerifyOtp = async (req, res) => {
-//     try {
-//         const {userId }= req.body;
-//         const user = await userModel.findById(userId);
-//         if (user.isAccountVerified) {
-//            return  res.json({ success: false, message: "acc already verified" })
-//         }
-//         const otp = String(Math.floor(100000 + Math.random() * 900000));
-
-//         user.verifyOtp = otp;
-//         user.verifyOtpExpireAt = Date.now() + 24 * 60 * 60 * 1000;
-
-//         await user.save();
-//         const mailOptions = {
-//             from: process.env.SENDER_EMAIL,
-//             to: user.email,
-//             subject: 'verify otp',
-//             text: `ur OTP IS: ${otp}`
-//         }
-//         await transporter.sendMail(mailOptions);
-//          res.json({ success: true, message: "OTP has been sent" })
-
-
-
-
-
-//     } catch (error) {
-//          res.json({ success: false, message: error.message })
-//     }
-// };
-
-
-
 export const sendVerifyOtp = async (req, res) => {
   try {
 
@@ -186,7 +153,8 @@ export const sendVerifyOtp = async (req, res) => {
       from: process.env.SENDER_EMAIL,
       to: user.email,
       subject: "Verify OTP",
-      text: `Your OTP is: ${otp}`
+    //   text: `Your OTP is: ${otp}`,
+      html:EMAIL_VERIFY_TEMPLATE.replace("{{otp}}",otp).replace("{{email}}",user.email)
     };
 
     await transporter.sendMail(mailOptions);
@@ -284,11 +252,13 @@ export const sendResetOtp = async (req, res) => {
         user.resetOtpExpireAt = Date.now() + 24 * 60 * 60 * 1000;
 
         await user.save();
+        
         const mailOptions = {
             from: process.env.SENDER_EMAIL,
             to: user.email,
             subject: 'Reset password OTP.',
-            text: `Reset password OTP is: ${otp}`
+            // text: `Reset password OTP is: ${otp}`,
+            html :PASSWORD_RESET_TEMPLATE.replace("{{otp}}",otp).replace("{{email}}",user.email)
         }
         await transporter.sendMail(mailOptions);
         return res.json({ success: true, message: "Reset password OTP. has been sent" })
@@ -322,7 +292,7 @@ export const resetPassword = async (req, res) => {
             return res.json({ success: false, message: 'Invailed OTP' })
         }
 
-        if (user.resetOtpExpireAt < Date.now) {
+        if (user.resetOtpExpireAt < Date.now()) {
 
             return res.json({ success: false, message: 'Expired OTP' })
         }
@@ -335,7 +305,7 @@ export const resetPassword = async (req, res) => {
         await user.save();
 
 
-        return res.json({ success: false, message: 'new password has been set' })
+        return res.json({ success: true, message: 'new password has been set' })
 
     } catch (error) {
         return res.json({ success: false, message: error.message })
